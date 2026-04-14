@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEM Calculator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      padding: 40px 16px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background 0.5s;
+    }
+    body.meeting {
+      background: linear-gradient(135deg, #052e16 0%, #14532d 100%);
+    }
+    body.not-meeting {
+      background: linear-gradient(135deg, #2d0a0a 0%, #3b1010 100%);
+    }
+
+    .watermark {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) rotate(-35deg);
+      font-size: 180px;
+      font-weight: bold;
+      color: rgba(255,255,255,0.04);
+      letter-spacing: 20px;
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      z-index: 0;
+      font-family: monospace;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header { margin-bottom: 32px; text-align: center; }
+    .badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-radius: 12px;
+      padding: 8px 20px;
+      margin-bottom: 12px;
+      transition: background 0.5s;
+    }
+    body.meeting .badge { background: linear-gradient(135deg, #16a34a, #22c55e); }
+    body.not-meeting .badge { background: linear-gradient(135deg, #dc2626, #ef4444); }
+
+    .badge span {
+      color: #fff;
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-family: monospace;
+    }
+    h1 { color: #f1f5f9; font-size: 28px; font-weight: normal; margin: 0 0 8px; letter-spacing: -0.5px; }
+    .subtitle { color: #64748b; font-size: 14px; font-family: monospace; }
+
+    .result-card {
+      background: #0f172a;
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid rgba(148,163,184,0.2);
+      transition: border-color 0.4s, background 0.4s;
+    }
+    body.meeting .result-card { background: #052e16cc; border-color: #22c55e66; }
+    body.not-meeting .result-card { background: #2d0a0acc; border-color: #ef444466; }
+
+    .result-label {
+      color: #475569;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-family: monospace;
+      margin-bottom: 8px;
+    }
+    .result-value {
+      font-size: 64px;
+      font-weight: bold;
+      line-height: 1;
+      margin-bottom: 8px;
+      transition: color 0.3s;
+      color: #94a3b8;
+    }
+    body.meeting .result-value { color: #4ade80; }
+    body.not-meeting .result-value { color: #f87171; }
+
+    .result-sub { color: #475569; font-size: 13px; font-family: monospace; }
+    .result-sub span { color: #94a3b8; }
+
+    .goal-status-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    body.meeting .goal-status-banner {
+      display: inline-block;
+      background: #16a34a33;
+      color: #4ade80;
+      border: 1px solid #22c55e44;
+    }
+    body.not-meeting .goal-status-banner {
+      display: inline-block;
+      background: #dc262633;
+      color: #f87171;
+      border: 1px solid #ef444444;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid #334155;
+      transition: border-color 0.4s;
+    }
+    body.meeting .card { border-color: #16a34a44; }
+    body.not-meeting .card { border-color: #dc262644; }
+
+    .card-title {
+      color: #94a3b8;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-family: monospace;
+      margin-bottom: 16px;
+    }
+
+    .row { display: flex; gap: 12px; }
+    .field { flex: 1; }
+    label {
+      display: block;
+      color: #475569;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-family: monospace;
+      margin-bottom: 6px;
+    }
+    .input-wrap { position: relative; }
+    input[type="number"], select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 16px;
+      padding: 10px 14px;
+      outline: none;
+      font-family: monospace;
+      appearance: none;
+      transition: border-color 0.3s;
+    }
+    input[type="number"]:focus, select:focus { border-color: #6366f1; }
+    .unit {
+      position: absolute;
+      right: 12px; top: 50%;
+      transform: translateY(-50%);
+      color: #475569;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-color: #0f172a;
+      padding-right: 32px;
+    }
+    select.hs { color: #34d399; }
+    select.nhs { color: #f87171; }
+
+    .status-pill {
+      margin-top: 22px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+      transition: all 0.3s;
+      background: #0f172a;
+      color: #475569;
+      border: 1px solid #334155;
+    }
+
+    .col-headers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .goal-rows { display: flex; flex-direction: column; gap: 10px; }
+    .goal-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .formula-card {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #1e293b;
+    }
+    .formula-title {
+      color: #334155;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-family: monospace;
+      margin-bottom: 10px;
+    }
+    .formula-body {
+      color: #475569;
+      font-size: 12px;
+      font-family: monospace;
+      line-height: 1.8;
+    }
+    .formula-line { margin-bottom: 2px; }
+    .formula-result { border-top: 1px solid #1e293b; margin-top: 8px; padding-top: 8px; }
+    .c1 { color: #6366f1; }
+    .c2 { color: #8b5cf6; }
+    .hs-color { color: #34d399; }
+    .nhs-color { color: #f87171; }
+  </style>
+</head>
+<body>
+
+<div class="watermark">GCW</div>
+
+<div class="container">
+  <div class="header">
+    <div class="badge"><span>GEM Calculator</span></div>
+    <h1>Blended Goal Projector</h1>
+    <p class="subtitle">Weighted average of current performance + future surveys</p>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-label">Projected Goal</div>
+    <div class="result-value" id="resultValue">—</div>
+    <div class="result-sub">across <span id="totalItems">0</span> total surveys</div>
+    <div class="goal-status-banner" id="goalStatusBanner">—</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Current Performance</div>
+    <div class="row" style="margin-bottom:12px">
+      <div class="field">
+        <label>Current %</label>
+        <div class="input-wrap">
+          <input type="number" id="currentPct" value="76.2" min="0" max="100" step="0.1" oninput="recalc()" />
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label># of Surveys</label>
+        <input type="number" id="currentCount" value="21" min="0" step="1" oninput="recalc()" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Goal %</label>
+        <div class="input-wrap">
+          <input type="number" id="goalPct" value="80" min="0" max="100" step="0.1" oninput="recalc()" />
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="status-pill" id="statusPill">Set a goal %</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Future Surveys</div>
+    <div class="col-headers">
+      <label>Satisfaction</label>
+      <label># of Surveys</label>
+      
+    </div>
+    <div class="goal-rows" id="goalRows"></div>
+  </div>
+
+  <div class="formula-card">
+    <div class="formula-title">Formula</div>
+    <div class="formula-body" id="formulaBody"></div>
+  </div>
+</div>
+
+<script>
+  let rows = [
+    { id: 1, pct: 0, count: 1 },
+    { id: 2, pct: 100, count: 10 },
+  ];
+  let nextId = 3;
+
+  function renderRows() {
+    const container = document.getElementById('goalRows');
+    container.innerHTML = '';
+    rows.forEach(row => {
+      const div = document.createElement('div');
+      div.className = 'goal-row';
+      div.innerHTML = `
+        <select id="pct-${row.id}" class="${row.pct === 100 ? 'hs' : 'nhs'}"
+          onchange="updateRow(${row.id}, 'pct', parseFloat(this.value)); this.className = parseFloat(this.value) === 100 ? 'hs' : 'nhs';">
+          <option value="100" ${row.pct === 100 ? 'selected' : ''}>Highly Satisfy</option>
+          <option value="0" ${row.pct === 0 ? 'selected' : ''}>Not Highly Satisfied</option>
+        </select>
+        <input type="number" value="${row.count}" min="0" step="1" oninput="updateRow(${row.id}, 'count', parseInt(this.value)||0)" />
+      `;
+      container.appendChild(div);
+    });
+    recalc();
+  }
+
+  function updateRow(id, field, value) {
+    rows = rows.map(r => r.id === id ? { ...r, [field]: value } : r);
+    recalc();
+  }
+
+  function removeRow(id) {
+    rows = rows.filter(r => r.id !== id);
+    renderRows();
+  }
+
+  function recalc() {
+    const currentPct = parseFloat(document.getElementById('currentPct').value) || 0;
+    const currentCount = parseInt(document.getElementById('currentCount').value) || 0;
+    const goalPct = parseFloat(document.getElementById('goalPct').value);
+
+    const numerator = currentPct * currentCount + rows.reduce((s, r) => s + r.pct * r.count, 0);
+    const denominator = currentCount + rows.reduce((s, r) => s + r.count, 0);
+    const result = denominator === 0 ? null : numerator / denominator;
+    const totalItems = denominator;
+
+    // Determine meeting/not-meeting
+    const hasGoal = !isNaN(goalPct) && document.getElementById('goalPct').value !== '';
+    const meeting = hasGoal && result !== null && result >= goalPct;
+    const notMeeting = hasGoal && result !== null && result < goalPct;
+
+    // Apply theme to body
+    document.body.classList.remove('meeting', 'not-meeting');
+    if (meeting) document.body.classList.add('meeting');
+    else if (notMeeting) document.body.classList.add('not-meeting');
+
+    // Result value (color handled by CSS)
+    document.getElementById('resultValue').textContent = result !== null ? result.toFixed(2) + '%' : '—';
+    document.getElementById('totalItems').textContent = totalItems;
+
+    // Status banner in result card
+    const banner = document.getElementById('goalStatusBanner');
+    if (meeting) banner.textContent = '✓ Meeting Goal';
+    else if (notMeeting) banner.textContent = '✗ Not Meeting Goal';
+    else banner.textContent = '';
+
+    // Status pill next to goal input
+    const pill = document.getElementById('statusPill');
+    if (!hasGoal || result === null) {
+      pill.textContent = 'Set a goal %';
+      pill.style.color = '#475569';
+      pill.style.background = '#0f172a';
+      pill.style.borderColor = '#334155';
+    } else if (meeting) {
+      pill.textContent = '✓ On Track';
+      pill.style.color = '#4ade80';
+      pill.style.background = '#16a34a22';
+      pill.style.borderColor = '#22c55e44';
+    } else {
+      pill.textContent = '✗ Below Goal';
+      pill.style.color = '#f87171';
+      pill.style.background = '#dc262622';
+      pill.style.borderColor = '#ef444444';
+    }
+
+    // Formula color for result
+    const formulaColor = meeting ? '#4ade80' : notMeeting ? '#f87171' : '#94a3b8';
+
+    let numParts = `<span class="c1">(${currentPct} × ${currentCount})</span>`;
+    rows.forEach(r => {
+      const cls = r.pct === 100 ? 'hs-color' : 'nhs-color';
+      const label = r.pct === 100 ? 'Highly Satisfy' : 'Not Highly Satisfied';
+      numParts += ` + <span class="${cls}">(${label} × ${r.count})</span>`;
+    });
+
+    let denomParts = `<span class="c1">${currentCount}</span>`;
+    rows.forEach(r => { denomParts += ` + <span class="c2">${r.count}</span>`; });
+
+    document.getElementById('formulaBody').innerHTML = `
+      <div class="formula-line">Numerator = ${numParts}</div>
+      <div class="formula-line">Denominator = ${denomParts} = <span style="color:#94a3b8">${totalItems}</span></div>
+      <div class="formula-result">Result = <span style="color:${formulaColor}">${result !== null ? result.toFixed(4) + '%' : '—'}</span>
+        ${hasGoal && result !== null ? `<span style="color:#475569"> (Goal: ${goalPct}%)</span>` : ''}
+      </div>
+    `;
+  }
+
+  renderRows();
+</script>
+</body>
+</html>
